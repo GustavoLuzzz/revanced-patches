@@ -138,6 +138,7 @@ public class ReturnYouTubeChannelNamePatch {
                                              @NonNull String newlyLoadedVideoId, @NonNull String newlyLoadedVideoTitle,
                                              final long newlyLoadedVideoLength, boolean newlyLoadedLiveStreamValue) {
         setCachedChannelName(newlyLoadedChannelId, newlyLoadedChannelName);
+        app.morphe.extension.youtube.patches.shorts.ShortsPatch.onShortsVideoStarted(newlyLoadedVideoId);
     }
 
     /**

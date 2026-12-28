@@ -35,6 +35,10 @@ jobs:
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
           echo "$PUB" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: Rodar testes Robolectric de hard-lock (Shorts/Home/Intents)
+        run: |
+          set -euo pipefail
+          ./gradlew :shared:common:test --tests "*YtFocoShortsHardLockTest" --no-daemon
       - name: Compilar bundle rvx-patches.reseam travado
         run: |
           set -euo pipefail

@@ -29,9 +29,10 @@ val changeStartPagePatch = patch(CHANGE_START_PAGE.title) {
         // Hook browseId.
         BrowseIdFingerprintMatch0.overrideResult { ChangeStartPagePatch.overrideBrowseId(it) }
 
-        // There is no browserId assigned to Shorts and Search.
-        // Just hook the Intent action.
+        // Hook both IntentActionFingerprint and IntentResolverFingerprint so deep links
+        // (/shorts/<ID>, Home, Subscriptions, Explore) are rewritten BEFORE YouTube resolves them.
         IntentActionFingerprint.before { ChangeStartPagePatch.overrideIntentAction(param(0)) }
+        IntentResolverFingerprint.before { ChangeStartPagePatch.overrideIntentAction(param(0)) }
         // region add settings
 
         rows.addPreference(

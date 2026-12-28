@@ -47,11 +47,16 @@ public class PlayerTypeHookPatch {
      */
     @Export
     public static void onShortsCreate(View view) {
+        if (view == null) {
+            return;
+        }
+        app.morphe.extension.youtube.patches.shorts.ShortsPatch.lockDownShortsView(view);
         view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(@Nullable View v) {
                 attachedShortsPlayers++;
                 ShortsPlayerState.set(ShortsPlayerState.OPEN);
+                app.morphe.extension.youtube.patches.shorts.ShortsPatch.onShortsViewAttached(v != null ? v : view);
             }
 
             @Override

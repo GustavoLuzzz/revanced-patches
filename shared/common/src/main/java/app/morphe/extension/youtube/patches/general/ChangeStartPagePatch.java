@@ -152,6 +152,24 @@ public final class ChangeStartPagePatch {
         if (data == null) {
             return;
         }
+        String scheme = data.getScheme();
+        if (scheme != null) {
+            String lowerScheme = scheme.toLowerCase(java.util.Locale.ROOT);
+            if ("vnd.youtube".equals(lowerScheme) || "youtube".equals(lowerScheme)) {
+                String schemeHost = data.getHost();
+                String schemePath = data.getPath();
+                if ("shorts".equalsIgnoreCase(schemeHost) && schemePath != null) {
+                    String id = extractFirstPathSegment(schemePath);
+                    if (!id.isEmpty()) {
+                        intent.setData(android.net.Uri.parse("vnd.youtube://" + id + "?start=0"));
+                    } else {
+                        intent.setData(android.net.Uri.parse(WATCH_LATER_URL));
+                    }
+                }
+                return;
+            }
+        }
+
         String host = data.getHost();
         if (host == null) {
             return;
@@ -160,26 +178,81 @@ public final class ChangeStartPagePatch {
         if (!lowerHost.endsWith("youtube.com") && !lowerHost.equals("youtu.be")) {
             return;
         }
+
         String path = data.getPath();
         if (path == null) {
             path = "/";
         }
-        if (path.startsWith("/shorts/")) {
-            String videoId = path.substring("/shorts/".length());
-            int slash = videoId.indexOf('/');
-            if (slash >= 0) {
-                videoId = videoId.substring(0, slash);
+
+        // Preserve playlists (including Watch Later list=WL) unless it's explicitly /shorts/<ID>.
+        String listParam = data.getQueryParameter("list");
+        long startSeconds = parseStartSeconds(data.getQueryParameter("t"));
+
+        if (lowerHost.equals("youtu.be")) {
+            String videoId = extractFirstPathSegment(path);
+            if (videoId.isEmpty()) {
+                intent.setData(android.net.Uri.parse(WATCH_LATER_URL));
+                return;
             }
+            if (listParam == null || listParam.isEmpty()) {
+                intent.setData(android.net.Uri.parse("vnd.youtube://" + videoId + "?start=" + startSeconds));
+            }
+            return;
+        }
+
+        if (path.startsWith("/shorts/")) {
+            String videoId = extractFirstPathSegment(path.substring("/shorts/".length()));
             if (!videoId.isEmpty()) {
-                intent.setData(android.net.Uri.parse("https://www.youtube.com/watch?v=" + videoId));
+                intent.setData(android.net.Uri.parse("vnd.youtube://" + videoId + "?start=" + startSeconds));
                 return;
             }
             intent.setData(android.net.Uri.parse(WATCH_LATER_URL));
             return;
         }
+
+        if (path.equals("/watch") && (listParam == null || listParam.isEmpty())) {
+            String videoId = data.getQueryParameter("v");
+            if (videoId != null && !videoId.isEmpty()) {
+                intent.setData(android.net.Uri.parse("vnd.youtube://" + videoId + "?start=" + startSeconds));
+                return;
+            }
+        }
+
         if (isBlockedYouTubePath(path)) {
             intent.setData(android.net.Uri.parse(WATCH_LATER_URL));
         }
+    }
+
+    @NonNull
+    private static String extractFirstPathSegment(@NonNull String raw) {
+        int start = 0;
+        while (start < raw.length() && raw.charAt(start) == '/') {
+            start++;
+        }
+        if (start >= raw.length()) {
+            return "";
+        }
+        int end = raw.indexOf('/', start);
+        String seg = end >= 0 ? raw.substring(start, end) : raw.substring(start);
+        return seg.trim();
+    }
+
+    private static long parseStartSeconds(@Nullable String rawTime) {
+        if (rawTime == null || rawTime.isEmpty()) {
+            return 0L;
+        }
+        String s = rawTime.trim().toLowerCase(java.util.Locale.ROOT);
+        try {
+            if (s.matches("\\d+")) {
+                return Long.parseLong(s);
+            }
+            if (s.endsWith("s") && s.substring(0, s.length() - 1).matches("\\d+")) {
+                return Long.parseLong(s.substring(0, s.length() - 1));
+            }
+        } catch (NumberFormatException ignored) {
+            return 0L;
+        }
+        return 0L;
     }
 
     private static boolean isBlockedYouTubePath(@NonNull String rawPath) {

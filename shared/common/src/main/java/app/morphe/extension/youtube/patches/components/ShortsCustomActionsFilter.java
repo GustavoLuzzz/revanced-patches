@@ -162,6 +162,7 @@ public final class ShortsCustomActionsFilter extends Filter {
     @Export
     public static void newPlayerResponseVideoId(String videoId, boolean isShortAndOpeningOrPlaying) {
         try {
+            app.morphe.extension.youtube.patches.shorts.ShortsPatch.onPlayerResponseVideoId(videoId, isShortAndOpeningOrPlaying);
             if (!SHORTS_CUSTOM_ACTIONS_ENABLED) {
                 return;
             }

@@ -212,6 +212,12 @@ public class ShortsPatch {
         return !ShortsExperimentalFlagsSettings.restoreShortsOldPlayerLayout.getValue();
     }
 
+    private static final long EJECT_COOLDOWN_MS = 1500L;
+    private static volatile String lastOpeningShortVideoId = "";
+    private static volatile long lastOpeningShortTimeMs = 0L;
+    private static volatile String lastEjectedVideoId = "";
+    private static volatile long lastEjectedTimeMs = 0L;
+
     @Export
     public static boolean openShortInRegularPlayer(String videoId) {
         try {
@@ -221,15 +227,182 @@ public class ShortsPatch {
             }
 
             // YT Foco hard-lock: never allow the infinite Shorts player from notifications,
-            // deep links, channels, or navigation tabs. Always open as a regular video.
+            // deep links, search, channels, or navigation tabs. Always open as a regular video at start=0.
+            lastOpeningShortVideoId = videoId;
+            lastOpeningShortTimeMs = System.currentTimeMillis();
             OpenVideosFullscreenHookPatch.setOpenNextVideoFullscreen(false);
-            VideoUtils.openVideo(videoId, true);
+            launchRegularPlayerDirect(videoId);
             return true;
         } catch (Exception ex) {
             OpenVideosFullscreenHookPatch.setOpenNextVideoFullscreen(null);
             Logger.printException(() -> "openShortInRegularPlayer failure", ex);
             return false;
         }
+    }
+
+    /**
+     * Layer 3a: Called from ShortsCustomActionsFilter.newPlayerResponseVideoId for every parsed
+     * player response. Records opening Short IDs and immediately ejects if Shorts player is open.
+     */
+    public static void onPlayerResponseVideoId(@androidx.annotation.Nullable String videoId, boolean isShortAndOpeningOrPlaying) {
+        try {
+            if (!isShortAndOpeningOrPlaying || videoId == null || videoId.isEmpty()) {
+                return;
+            }
+            lastOpeningShortVideoId = videoId;
+            lastOpeningShortTimeMs = System.currentTimeMillis();
+            if (ShortsPlayerState.getCurrent().isOpen()) {
+                ejectShortsToRegularPlayer(videoId);
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "onPlayerResponseVideoId hard-lock failure", ex);
+        }
+    }
+
+    /**
+     * Layer 3b: Called unconditionally from ReturnYouTubeChannelNamePatch.newShortsVideoStarted
+     * whenever any Short begins playing in the Shorts player (search, links, notifications, channels).
+     */
+    public static void onShortsVideoStarted(@androidx.annotation.Nullable String videoId) {
+        try {
+            if (videoId == null || videoId.isEmpty()) {
+                return;
+            }
+            lastOpeningShortVideoId = videoId;
+            lastOpeningShortTimeMs = System.currentTimeMillis();
+            ejectShortsToRegularPlayer(videoId);
+        } catch (Exception ex) {
+            Logger.printException(() -> "onShortsVideoStarted hard-lock failure", ex);
+        }
+    }
+
+    /**
+     * Layer 4: Called whenever R.id.reel_watch_player is created or attached to the window.
+     * Physically disables vertical swiping/scrolling on the Shorts container (killing infinite scroll)
+     * and auto-ejects into the regular video player (or closes the Shorts fragment if no videoId arrives).
+     */
+    public static void onShortsViewAttached(@androidx.annotation.Nullable View view) {
+        try {
+            if (view != null) {
+                lockDownShortsView(view);
+            }
+            scheduleShortsEjection(0);
+        } catch (Exception ex) {
+            Logger.printException(() -> "onShortsViewAttached hard-lock failure", ex);
+        }
+    }
+
+    public static void lockDownShortsView(@NonNull View view) {
+        view.setVisibility(View.GONE);
+        view.setOnTouchListener((v, event) -> true);
+        android.view.ViewParent parent = view.getParent();
+        int depth = 0;
+        while (parent instanceof View && depth < 8) {
+            View pView = (View) parent;
+            String clsName = pView.getClass().getName();
+            if (clsName.contains("RecyclerView")
+                    || clsName.contains("ViewPager")
+                    || clsName.contains("Pager")
+                    || clsName.contains("Reel")) {
+                pView.setNestedScrollingEnabled(false);
+                pView.setVerticalScrollBarEnabled(false);
+                pView.setOnTouchListener((v, event) -> true);
+                try {
+                    java.lang.reflect.Method setUserInput = pView.getClass().getMethod("setUserInputEnabled", boolean.class);
+                    setUserInput.invoke(pView, false);
+                } catch (Exception ignored) {
+                    // Not a ViewPager2.
+                }
+            }
+            parent = pView.getParent();
+            depth++;
+        }
+    }
+
+    private static void scheduleShortsEjection(final int attempt) {
+        app.morphe.extension.shared.utils.Utils.runOnMainThreadDelayed(() -> {
+            if (!ShortsPlayerState.getCurrent().isOpen()) {
+                return;
+            }
+            String videoId = resolveActiveShortVideoId();
+            if (videoId != null && !videoId.isEmpty()) {
+                ejectShortsToRegularPlayer(videoId);
+                return;
+            }
+            if (attempt < 3) {
+                scheduleShortsEjection(attempt + 1);
+            } else {
+                // Shorts player opened without any valid videoId: close it so user can never scroll Shorts.
+                dismissShortsActivityBack();
+            }
+        }, attempt == 0 ? 30L : 180L);
+    }
+
+    @androidx.annotation.Nullable
+    private static String resolveActiveShortVideoId() {
+        long now = System.currentTimeMillis();
+        if (lastOpeningShortVideoId != null
+                && !lastOpeningShortVideoId.isEmpty()
+                && (now - lastOpeningShortTimeMs) < 5000L) {
+            return lastOpeningShortVideoId;
+        }
+        String customId = app.morphe.extension.youtube.patches.components.ShortsCustomActionsFilter.getShortsVideoId();
+        if (customId != null && !customId.isEmpty()) {
+            return customId;
+        }
+        String infoId = app.morphe.extension.youtube.shared.VideoInformation.getVideoId();
+        if (infoId != null && !infoId.isEmpty()) {
+            return infoId;
+        }
+        return null;
+    }
+
+    public static void ejectShortsToRegularPlayer(@NonNull String videoId) {
+        if (videoId.isEmpty()) {
+            return;
+        }
+        final long now = System.currentTimeMillis();
+        synchronized (ShortsPatch.class) {
+            if (videoId.equals(lastEjectedVideoId) && (now - lastEjectedTimeMs) < EJECT_COOLDOWN_MS) {
+                return;
+            }
+            lastEjectedVideoId = videoId;
+            lastEjectedTimeMs = now;
+        }
+        app.morphe.extension.shared.utils.Utils.runOnMainThreadNowOrLater(() -> {
+            boolean shortsWasOpen = ShortsPlayerState.getCurrent().isOpen();
+            if (shortsWasOpen) {
+                dismissShortsActivityBack();
+            }
+            app.morphe.extension.shared.utils.Utils.runOnMainThreadDelayed(() -> {
+                OpenVideosFullscreenHookPatch.setOpenNextVideoFullscreen(false);
+                launchRegularPlayerDirect(videoId);
+            }, shortsWasOpen ? 80L : 0L);
+        });
+    }
+
+    private static void dismissShortsActivityBack() {
+        try {
+            android.app.Activity activity = app.morphe.extension.shared.utils.Utils.getActivity();
+            if (activity != null && !activity.isFinishing()) {
+                activity.onBackPressed();
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "dismissShortsActivityBack failure", ex);
+        }
+    }
+
+    public static void launchRegularPlayerDirect(@NonNull String videoId) {
+        android.content.Context ctx = app.morphe.extension.shared.utils.Utils.getContext();
+        String pkg = ctx != null ? ctx.getPackageName() : null;
+        app.morphe.extension.shared.utils.IntentUtils.launchView("vnd.youtube://" + videoId + "?start=0", pkg);
+    }
+
+    static void resetHardLockStateForTest() {
+        lastOpeningShortVideoId = "";
+        lastOpeningShortTimeMs = 0L;
+        lastEjectedVideoId = "";
+        lastEjectedTimeMs = 0L;
     }
 
 }
