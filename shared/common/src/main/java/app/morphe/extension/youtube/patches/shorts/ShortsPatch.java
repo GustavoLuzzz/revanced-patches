@@ -215,34 +215,14 @@ public class ShortsPatch {
     @Export
     public static boolean openShortInRegularPlayer(String videoId) {
         try {
-            ShortsPlayerType shortsPlayerType = SettingValues.enumValue(ShortsSettings.shortsPlayerType, ShortsPlayerType.class);
-            if (shortsPlayerType == ShortsPlayerType.SHORTS_PLAYER) {
-                return false; // Default unpatched behavior.
-            }
-
-            if (videoId.isEmpty()) {
-                // Shorts was opened using launcher app shortcut.
-                //
-                // This check will not detect if the Shorts app shortcut is used
-                // while the app is running in the background (instead the regular player is opened).
-                // To detect that the hooked method map parameter can be checked
-                // if integer key 'com.google.android.apps.youtube.app.endpoint.flags'
-                // has bitmask 16 set.
-                //
-                // This use case seems unlikely if the user has the Shorts
-                // set to open in the regular player, so it's ignored as
-                // checking the map makes the patch more complicated.
+            if (videoId == null || videoId.isEmpty()) {
                 Logger.printDebug(() -> "Ignoring Short with no videoId");
                 return false;
             }
 
-            if (NavigationButton.getSelectedNavigationButton() == NavigationButton.SHORTS) {
-                return false; // Always use Shorts player for the Shorts nav button.
-            }
-
-            OpenVideosFullscreenHookPatch.setOpenNextVideoFullscreen(
-                    shortsPlayerType == ShortsPlayerType.REGULAR_PLAYER_FULLSCREEN
-            );
+            // YT Foco hard-lock: never allow the infinite Shorts player from notifications,
+            // deep links, channels, or navigation tabs. Always open as a regular video.
+            OpenVideosFullscreenHookPatch.setOpenNextVideoFullscreen(false);
             VideoUtils.openVideo(videoId, true);
             return true;
         } catch (Exception ex) {

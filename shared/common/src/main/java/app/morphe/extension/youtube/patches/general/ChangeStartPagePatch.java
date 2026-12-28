@@ -101,29 +101,36 @@ public final class ChangeStartPagePatch {
      */
     private static boolean appLaunched = false;
 
+    private static final String ACTION_VIEW = "android.intent.action.VIEW";
+    private static final String WATCH_LATER_BROWSE_ID = "VLWL";
+    private static final String WATCH_LATER_URL = "https://www.youtube.com/playlist?list=WL";
+
     @Export
     public static String overrideBrowseId(@NonNull String original) {
-        if (!START_PAGE.isBrowseId()) {
-            return original;
-        }
-
-        if (!ALWAYS_CHANGE_START_PAGE && appLaunched) {
-            Logger.printDebug(() -> "Ignore override browseId as the app already launched");
-            return original;
-        }
-        appLaunched = true;
-
-        Logger.printDebug(() -> "Changing browseId to: " + START_PAGE.id);
-        return START_PAGE.id;
+        // YT Foco hard-lock: Home/Recommendations browseId ALWAYS redirects to Watch Later.
+        Logger.printDebug(() -> "YT Foco hard-lock: overriding browseId " + original + " -> " + WATCH_LATER_BROWSE_ID);
+        return WATCH_LATER_BROWSE_ID;
     }
 
     @Export
     public static void overrideIntentAction(@NonNull Intent intent) {
+        final String action = intent.getAction();
+        if (ACTION_VIEW.equals(action)) {
+            rewriteBlockedViewIntent(intent);
+            return;
+        }
+
+        if ("com.google.android.youtube.action.open.shorts".equals(action)) {
+            intent.setAction(ACTION_VIEW);
+            intent.setData(android.net.Uri.parse(WATCH_LATER_URL));
+            return;
+        }
+
         if (!START_PAGE.isIntentAction()) {
             return;
         }
 
-        if (!ACTION_MAIN.equals(intent.getAction())) {
+        if (!ACTION_MAIN.equals(action)) {
             Logger.printDebug(() -> "Ignore override intent action" +
                     " as the current activity is not the entry point of the application");
             return;
@@ -138,5 +145,62 @@ public final class ChangeStartPagePatch {
         String intentAction = START_PAGE.id;
         Logger.printDebug(() -> "Changing intent action to: " + intentAction);
         intent.setAction(intentAction);
+    }
+
+    private static void rewriteBlockedViewIntent(@NonNull Intent intent) {
+        android.net.Uri data = intent.getData();
+        if (data == null) {
+            return;
+        }
+        String host = data.getHost();
+        if (host == null) {
+            return;
+        }
+        String lowerHost = host.toLowerCase(java.util.Locale.ROOT);
+        if (!lowerHost.endsWith("youtube.com") && !lowerHost.equals("youtu.be")) {
+            return;
+        }
+        String path = data.getPath();
+        if (path == null) {
+            path = "/";
+        }
+        if (path.startsWith("/shorts/")) {
+            String videoId = path.substring("/shorts/".length());
+            int slash = videoId.indexOf('/');
+            if (slash >= 0) {
+                videoId = videoId.substring(0, slash);
+            }
+            if (!videoId.isEmpty()) {
+                intent.setData(android.net.Uri.parse("https://www.youtube.com/watch?v=" + videoId));
+                return;
+            }
+            intent.setData(android.net.Uri.parse(WATCH_LATER_URL));
+            return;
+        }
+        if (isBlockedYouTubePath(path)) {
+            intent.setData(android.net.Uri.parse(WATCH_LATER_URL));
+        }
+    }
+
+    private static boolean isBlockedYouTubePath(@NonNull String rawPath) {
+        String path = rawPath.length() > 1 && rawPath.endsWith("/")
+                ? rawPath.substring(0, rawPath.length() - 1)
+                : rawPath;
+        return path.isEmpty()
+                || path.equals("/")
+                || path.equals("/shorts")
+                || path.equals("/feed/explore")
+                || path.equals("/feed/trending")
+                || path.equals("/feed/subscriptions")
+                || path.equals("/feed/subscriptions/videos")
+                || path.equals("/feed/guide_builder")
+                || path.equals("/feed/channels")
+                || path.equals("/feed/storefront")
+                || path.equals("/gaming")
+                || path.equals("/podcasts")
+                || path.equals("/news")
+                || path.equals("/sports")
+                || path.equals("/fashion")
+                || path.equals("/playables");
     }
 }

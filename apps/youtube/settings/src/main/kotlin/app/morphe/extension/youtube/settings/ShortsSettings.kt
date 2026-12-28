@@ -91,7 +91,7 @@ object ShortsSettings : SettingsGroup(YouTubeSettingsStrings) {
         )
     val shortsPlayerType by
         choice(
-            default = "SHORTS_PLAYER",
+            default = "REGULAR_PLAYER",
             choices =
                 listOf(
                     Choice("SHORTS_PLAYER", YouTubeSettingsStrings.shortsPlayerTypeShortsPlayer),
