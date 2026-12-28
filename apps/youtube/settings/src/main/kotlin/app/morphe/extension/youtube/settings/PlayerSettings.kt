@@ -20,7 +20,7 @@ object PlayerSettings : SettingsGroup(YouTubeSettingsStrings) {
         toggle(default = true, key = "revanced_disable_auto_player_popup_panels")
     val disablePlaylistAutoplay by
         toggle(
-            default = false,
+            default = true,
             key = "revanced_disable_playlist_autoplay",
             icon = PreferenceIcons.icon("revanced_overlay_button_play_all"),
         )
@@ -43,15 +43,15 @@ object PlayerSettings : SettingsGroup(YouTubeSettingsStrings) {
             key = "revanced_hide_channel_watermark",
             takesEffect = TakesEffect.IMMEDIATELY,
         )
-    val hideCrowdfundingBox by toggle(default = true, key = "revanced_hide_crowdfunding_box")
+    val hideCrowdfundingBox by toggle(default = false, key = "revanced_hide_crowdfunding_box")
     val hideDoubleTapOverlayFilter by
         toggle(default = false, key = "revanced_hide_double_tap_overlay_filter")
-    val hideEndScreenCards by toggle(default = false, key = "revanced_hide_end_screen_cards")
+    val hideEndScreenCards by toggle(default = true, key = "revanced_hide_end_screen_cards")
     val hideEndScreenSuggestedVideo by
         toggle(default = true, key = "revanced_hide_end_screen_suggested_video")
-    val skipAutoplayCountdown by toggle(default = false, key = "revanced_skip_autoplay_countdown")
+    val skipAutoplayCountdown by toggle(default = true, key = "revanced_skip_autoplay_countdown")
     val hideFilmstripOverlay by toggle(default = false, key = "revanced_hide_filmstrip_overlay")
-    val hideInfoCards by toggle(default = false, key = "revanced_hide_info_cards")
+    val hideInfoCards by toggle(default = true, key = "revanced_hide_info_cards")
     val hideInfoPanel by
         toggle(
             default = true,
@@ -80,5 +80,5 @@ object PlayerSettings : SettingsGroup(YouTubeSettingsStrings) {
             key = "revanced_sanitize_video_subtitle",
             takesEffect = TakesEffect.IMMEDIATELY,
         )
-    val hideRelatedVideos by toggle(default = false, key = "revanced_hide_related_videos")
+    val hideRelatedVideos by toggle(default = true, key = "revanced_hide_related_videos")
 }

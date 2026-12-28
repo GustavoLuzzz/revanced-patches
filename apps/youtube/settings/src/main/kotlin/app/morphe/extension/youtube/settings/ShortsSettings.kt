@@ -30,13 +30,13 @@ object ShortsSettings : SettingsGroup(YouTubeSettingsStrings) {
         )
     val hideShortsShelf by
         toggle(
-            default = false,
+            default = true,
             key = "revanced_hide_shorts_shelf",
             icon = PreferenceIcons.icon("revanced_preference_screen_shorts"),
         )
     val hideShortsShelfChannel by
         toggle(
-            default = false,
+            default = true,
             key = "revanced_hide_shorts_shelf_channel",
             takesEffect = TakesEffect.IMMEDIATELY,
             icon = PreferenceIcons.icon("account_switcher_key"),
@@ -71,7 +71,7 @@ object ShortsSettings : SettingsGroup(YouTubeSettingsStrings) {
         )
     val hideShortsShelfHistory by
         toggle(
-            default = false,
+            default = true,
             key = "revanced_hide_shorts_shelf_history",
             takesEffect = TakesEffect.IMMEDIATELY,
             icon = PreferenceIcons.icon("history_key"),
@@ -85,7 +85,7 @@ object ShortsSettings : SettingsGroup(YouTubeSettingsStrings) {
         )
     val shortsAutoplayBackground by
         toggle(
-            default = true,
+            default = false,
             key = "revanced_shorts_autoplay_background",
             takesEffect = TakesEffect.IMMEDIATELY,
         )

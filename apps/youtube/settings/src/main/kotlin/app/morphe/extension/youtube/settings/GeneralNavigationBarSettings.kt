@@ -15,14 +15,14 @@ object GeneralNavigationBarSettings : SettingsGroup(YouTubeSettingsStrings) {
         toggle(default = true, key = "revanced_switch_create_with_notifications_button")
     val hideNavigationCreateButton by
         toggle(
-            default = false,
+            default = true,
             key = "revanced_hide_navigation_create_button",
             icon = PreferenceIcons.icon("revanced_hide_navigation_create_button"),
         )
     val swipeNavigation by toggle(default = false, key = "revanced_swipe_navigation")
     val hideNavigationHomeButton by
         toggle(
-            default = false,
+            default = true,
             key = "revanced_hide_navigation_home_button",
             icon = PreferenceIcons.icon("revanced_hide_navigation_home_button"),
         )
@@ -31,10 +31,10 @@ object GeneralNavigationBarSettings : SettingsGroup(YouTubeSettingsStrings) {
     val hideNavigationNotificationsButton by
         toggle(default = false, key = "revanced_hide_navigation_notifications_button")
     val hideNavigationShortsButton by
-        toggle(default = false, key = "revanced_hide_navigation_shorts_button")
+        toggle(default = true, key = "revanced_hide_navigation_shorts_button")
     val hideNavigationSubscriptionsButton by
         toggle(
-            default = false,
+            default = true,
             key = "revanced_hide_navigation_subscriptions_button",
             icon = PreferenceIcons.icon("revanced_hide_navigation_subscriptions_button"),
         )
@@ -102,9 +102,9 @@ object GeneralNavigationBarSettings : SettingsGroup(YouTubeSettingsStrings) {
     val showSettingsButton by toggle(default = false, key = "revanced_show_settings_button")
     val showSettingsButtonType by
         toggle(default = false, key = "revanced_show_settings_button_type")
-    val showWatchLaterButton by toggle(default = false, key = "revanced_show_watch_later_button")
+    val showWatchLaterButton by toggle(default = true, key = "revanced_show_watch_later_button")
     val hideNavigationExploreButton by
-        toggle(default = false, key = "revanced_hide_navigation_explore_button")
+        toggle(default = true, key = "revanced_hide_navigation_explore_button")
     val showSearchButton by toggle(default = false, key = "revanced_show_search_button")
     val navigationBarOrder by text(default = "", key = "revanced_navigation_bar_order")
     val navigationBarOrderDialog by action(key = "revanced_navigation_bar_order_dialog")

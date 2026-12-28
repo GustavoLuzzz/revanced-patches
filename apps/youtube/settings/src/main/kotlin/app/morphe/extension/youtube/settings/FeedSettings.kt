@@ -108,7 +108,7 @@ object FeedSettings : SettingsGroup(YouTubeSettingsStrings) {
         )
     val hideMixPlaylists by
         toggle(
-            default = false,
+            default = true,
             key = "revanced_hide_mix_playlists",
             takesEffect = TakesEffect.IMMEDIATELY,
         )

@@ -11,7 +11,7 @@ import app.reseam.patch.settings.toggle
 object PlayerMiniplayerSettings : SettingsGroup(YouTubeSettingsStrings) {
     val disableResumingMiniplayer by
         toggle(
-            default = false,
+            default = true,
             key = "revanced_disable_resuming_miniplayer",
             icon = PreferenceIcons.icon("revanced_disable_resuming_miniplayer"),
         )

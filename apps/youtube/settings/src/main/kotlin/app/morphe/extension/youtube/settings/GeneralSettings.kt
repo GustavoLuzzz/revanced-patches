@@ -86,7 +86,7 @@ object GeneralSettings : SettingsGroup(YouTubeSettingsStrings) {
         )
     val changeStartPage by
         choice(
-            default = "DEFAULT",
+            default = "WATCH_LATER",
             choices =
                 listOf(
                     Choice("DEFAULT", YouTubeSettingsStrings.changeStartPageDefault),
@@ -115,7 +115,7 @@ object GeneralSettings : SettingsGroup(YouTubeSettingsStrings) {
             key = "revanced_change_start_page",
             icon = PreferenceIcons.icon("revanced_change_start_page"),
         )
-    val changeStartPageType by toggle(default = false, key = "revanced_change_start_page_type")
+    val changeStartPageType by toggle(default = true, key = "revanced_change_start_page_type")
     val disableSigninToTvPopup by
         toggle(
             default = false,

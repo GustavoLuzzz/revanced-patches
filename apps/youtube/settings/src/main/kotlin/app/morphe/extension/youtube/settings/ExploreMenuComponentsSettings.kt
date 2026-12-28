@@ -8,7 +8,7 @@ object ExploreMenuComponentsSettings : SettingsGroup(YouTubeSettingsStrings) {
     val hidePostsMenu by toggle(default = false, key = "revanced_hide_posts_menu", takesEffect = TakesEffect.IMMEDIATELY, icon = PreferenceIcons.icon("revanced_hide_posts_menu"))
     val hideExploreButton by
         toggle(
-            default = false,
+            default = true,
             key = "revanced_hide_explore_button",
             takesEffect = TakesEffect.IMMEDIATELY,
             icon = PreferenceIcons.icon("revanced_preference_screen_explore_menu"),
@@ -113,21 +113,21 @@ object ExploreMenuComponentsSettings : SettingsGroup(YouTubeSettingsStrings) {
         )
     val hideYoutubeCreateMenu by
         toggle(
-            default = false,
+            default = true,
             key = "revanced_hide_youtube_create_menu",
             takesEffect = TakesEffect.IMMEDIATELY,
             icon = PreferenceIcons.icon("revanced_hide_navigation_create_button"),
         )
     val hideYoutubeKidsMenu by
         toggle(
-            default = false,
+            default = true,
             key = "revanced_hide_youtube_kids_menu",
             takesEffect = TakesEffect.IMMEDIATELY,
             icon = PreferenceIcons.icon("revanced_hide_youtube_kids_menu"),
         )
     val hideYoutubeMusicMenu by
         toggle(
-            default = false,
+            default = true,
             key = "revanced_hide_youtube_music_menu",
             takesEffect = TakesEffect.IMMEDIATELY,
             icon = PreferenceIcons.icon("revanced_hide_player_youtube_music_button"),
@@ -141,7 +141,7 @@ object ExploreMenuComponentsSettings : SettingsGroup(YouTubeSettingsStrings) {
         )
     val hideYoutubeStudioMenu by
         toggle(
-            default = false,
+            default = true,
             key = "revanced_hide_youtube_studio_menu",
             takesEffect = TakesEffect.IMMEDIATELY,
             icon = PreferenceIcons.icon("revanced_hide_youtube_studio_menu"),

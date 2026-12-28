@@ -376,7 +376,8 @@ val settingsPatch = patch(SETTINGS_FOR_YOUTUBE.title) {
         /**
          * initialize ReVanced Extended Settings
          */
-        addSettingsEntry(options[rvxSettingsLabel])
+        // yt-foco lock: entrada RVX removida para impedir desativar travas pela UI
+        // addSettingsEntry(options[rvxSettingsLabel])
         SettingsNamePatch.getDefaultSettingsName.target.alwaysReturn(options[rvxSettingsLabel])
 
         val generalExperimentalSettings = mutableListOf(

@@ -1,0 +1,58 @@
+name: Build YT Foco Locked Bundle (.reseam)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - yt-foco
+
+permissions:
+  contents: write
+
+jobs:
+  build-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "17"
+      - uses: ./.github/actions/reseam-cli
+      - name: Preparar chave Ed25519 do assinante do bundle
+        run: |
+          set -euo pipefail
+          if [[ -n "${{ secrets.BUNDLE_SIGNING_KEY_B64 }}" ]]; then
+            echo "${{ secrets.BUNDLE_SIGNING_KEY_B64 }}" | base64 -d > "$RUNNER_TEMP/bundle-signing.key"
+          else
+            reseam bundle keygen --out "$RUNNER_TEMP/bundle-signing.key"
+          fi
+          echo "RESEAM_BUNDLE_KEY=$RUNNER_TEMP/bundle-signing.key" >> "$GITHUB_ENV"
+          PUB="$(reseam bundle pubkey --key "$RUNNER_TEMP/bundle-signing.key")"
+          echo "BUNDLE_PUBKEY=$PUB" >> "$GITHUB_ENV"
+          echo "### Chave publica do bundle (use em custom_bundle_trust_key)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          echo "$PUB" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: Compilar bundle rvx-patches.reseam travado
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon build
+          BUNDLE="$(find . -name '*.reseam' | head -n 1)"
+          test -n "$BUNDLE"
+          mkdir -p dist
+          cp "$BUNDLE" dist/yt-foco-patches.reseam
+          echo "$BUNDLE_PUBKEY" > dist/yt-foco-patches.pubkey.txt
+          sha256sum dist/yt-foco-patches.reseam > dist/yt-foco-patches.reseam.sha256
+      - name: Publicar Release do bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="yt-foco-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" \
+            dist/yt-foco-patches.reseam \
+            dist/yt-foco-patches.pubkey.txt \
+            dist/yt-foco-patches.reseam.sha256 \
+            --title "YT Foco Locked Bundle ($TAG)" \
+            --notes "Bundle compilado com os 46 defaults travados e sem menu RVX. Pubkey: $BUNDLE_PUBKEY"
