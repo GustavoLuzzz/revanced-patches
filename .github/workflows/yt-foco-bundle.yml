@@ -25,10 +25,10 @@ jobs:
           if [[ -n "${{ secrets.BUNDLE_SIGNING_KEY_B64 }}" ]]; then
             echo "${{ secrets.BUNDLE_SIGNING_KEY_B64 }}" | base64 -d > "$RUNNER_TEMP/bundle-signing.key"
           else
-            reseam bundle keygen --out "$RUNNER_TEMP/bundle-signing.key"
+            "$RESEAM_BIN" bundle keygen --out "$RUNNER_TEMP/bundle-signing.key"
           fi
           echo "RESEAM_BUNDLE_KEY=$RUNNER_TEMP/bundle-signing.key" >> "$GITHUB_ENV"
-          PUB="$(reseam bundle pubkey --key "$RUNNER_TEMP/bundle-signing.key")"
+          PUB="$("$RESEAM_BIN" bundle pubkey --key "$RUNNER_TEMP/bundle-signing.key")"
           echo "BUNDLE_PUBKEY=$PUB" >> "$GITHUB_ENV"
           echo "### Chave publica do bundle (use em custom_bundle_trust_key)" >> "$GITHUB_STEP_SUMMARY"
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
