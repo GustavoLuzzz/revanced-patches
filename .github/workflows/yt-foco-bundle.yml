@@ -18,6 +18,7 @@ jobs:
         with:
           distribution: zulu
           java-version: "17"
+      - uses: burrunan/gradle-cache-action@404534c34a2faa40430357a3183522a845b04f3b
       - uses: ./.github/actions/reseam-cli
       - name: Preparar chave Ed25519 do assinante do bundle
         run: |
@@ -37,9 +38,9 @@ jobs:
       - name: Compilar bundle rvx-patches.reseam travado
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon build
-          BUNDLE="$(find . -name '*.reseam' | head -n 1)"
-          test -n "$BUNDLE"
+          ./gradlew bundle --no-daemon
+          BUNDLE="build/reseam/rvx-patches.reseam"
+          test -s "$BUNDLE"
           mkdir -p dist
           cp "$BUNDLE" dist/yt-foco-patches.reseam
           echo "$BUNDLE_PUBKEY" > dist/yt-foco-patches.pubkey.txt
